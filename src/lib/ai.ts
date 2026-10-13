@@ -36,7 +36,7 @@ function profileBlock(p: Profile): string {
     .join("\n\n");
 }
 
-function stripDashes(s: string): string {
+export function stripDashes(s: string): string {
   // Belt and braces: replace any em or en dash the model slips in.
   return s.replace(/\s*[\u2014\u2013]\s*/g, ", ").replace(/, ,/g, ",");
 }

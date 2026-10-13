@@ -41,6 +41,7 @@ jobpilot/
       matching.ts           Match scoring
       ingest.ts             Fetch, dedupe, score, store
       ai.ts                 Cover letter + CV bullet generation (Anthropic API)
+      cv.ts                 CV upload parsing for Import from CV (Anthropic API)
       auth.ts               Simple password session
     proxy.ts                Protects every page behind the password
   vercel.json               Daily cron schedule
@@ -108,6 +109,19 @@ Other hosts (Railway, Render, a VPS) also work: run `npm run build && npm start`
 3. Press **Fetch now**, then open **Queue**: shortlist in bulk, open each shortlisted job, **Generate draft**, edit, apply, **Mark as applied**.
 
 A realistic pace once set up: 20 to 50 tailored applications a day.
+
+## Import from CV
+
+Instead of typing your profile by hand, upload your CV at the top of the **Profile** page and press **Import from CV**.
+
+- Accepts `.pdf`, `.docx` and `.txt`, up to 4 MB (Vercel rejects request bodies over about 4.5 MB). Older `.doc` files are not supported, so save them as `.docx` or PDF first.
+- PDFs are sent straight to the Anthropic API, which reads both text and scanned pages. Word files are converted to text with `mammoth` first.
+- The AI fills name, contact details, location, links, headline, summary, skills, experience, education and target roles, using only what is in your CV. Anything missing is left blank.
+- Your matching preferences (preferred locations, excluded titles, minimum salary, remote, right to work, writing tone) are never changed.
+- Nothing is saved automatically. Changed fields are highlighted. Empty fields are filled from the CV; for fields that already had content you pick **Keep mine** or **Use CV**. Press **Save profile** when you are happy, or **Discard import** to undo.
+- The file is only held in memory while it is read. It is never written to disk or the database.
+
+Needs `ANTHROPIC_API_KEY`. Uses `ANTHROPIC_MODEL` if set, the same as AI drafts.
 
 ## Tips
 

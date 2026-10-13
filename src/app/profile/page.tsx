@@ -3,6 +3,8 @@ import { ProfileForm } from "@/components/ProfileForm";
 import { getDb, schema } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
+// CV import calls the AI from a server action on this page and can take a while.
+export const maxDuration = 120;
 
 export default async function ProfilePage() {
   const db = await getDb();

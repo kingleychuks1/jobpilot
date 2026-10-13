@@ -6,6 +6,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { tailorApplication } from "@/lib/ai";
 import { SESSION_COOKIE, sessionToken } from "@/lib/auth";
+import type { ParseCvResult } from "@/lib/constants";
+import { CvError, parseCvFile } from "@/lib/cv";
 import { getDb, schema } from "@/lib/db";
 import { JOB_STATUSES, type JobStatus } from "@/lib/db/schema";
 import { rescoreAll, runFetch, type FetchSummary } from "@/lib/ingest";
@@ -68,6 +70,20 @@ export async function saveProfile(_: string | null, fd: FormData): Promise<strin
   const n = await rescoreAll();
   revalidatePath("/", "layout");
   return `Saved. Re-scored ${n} open job${n === 1 ? "" : "s"}.`;
+}
+
+// Parses an uploaded CV into profile fields. Saves nothing and stores nothing:
+// the file is only held in memory for this request.
+export async function parseCv(fd: FormData): Promise<ParseCvResult> {
+  const file = fd.get("cv");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Choose a CV file first." };
+  try {
+    return { ok: true, fields: await parseCvFile(file) };
+  } catch (e) {
+    if (e instanceof CvError) return { ok: false, error: e.message };
+    console.error("CV import failed", e);
+    return { ok: false, error: "Something went wrong reading your CV. Try again." };
+  }
 }
 
 /* ---------- Sources ---------- */
