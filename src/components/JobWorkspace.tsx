@@ -6,7 +6,7 @@ import { generateMaterials, saveJob, setStatus } from "@/app/actions";
 import { JOB_STATUSES } from "@/lib/constants";
 import type { Job } from "@/lib/db/schema";
 
-export function JobWorkspace({ job, hasProfile }: { job: Job; hasProfile: boolean }) {
+export function JobWorkspace({ job, hasProfile, freeAi = false }: { job: Job; hasProfile: boolean; freeAi?: boolean }) {
   const [genPending, startGen] = useTransition();
   const [statusPending, startStatus] = useTransition();
   const [genMsg, setGenMsg] = useState<{ ok: boolean; message: string } | null>(null);
@@ -33,13 +33,24 @@ export function JobWorkspace({ job, hasProfile }: { job: Job; hasProfile: boolea
             <h2 className="font-semibold">Tailored application</h2>
             <p className="muted text-sm">AI drafts from your real profile. Always read and edit before sending.</p>
           </div>
-          <button
-            className="btn-primary"
-            disabled={genPending || !hasProfile}
-            onClick={() => startGen(async () => setGenMsg(await generateMaterials(job.id)))}
-          >
-            {genPending ? "Writing draft..." : job.coverLetter ? "Regenerate draft" : "Generate draft"}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              className="btn-primary"
+              disabled={genPending || !hasProfile}
+              onClick={() => startGen(async () => setGenMsg(await generateMaterials(job.id)))}
+            >
+              {genPending ? "Writing draft..." : job.coverLetter ? "Regenerate draft" : "Generate draft"}
+            </button>
+            {freeAi && job.coverLetter && (
+              <button
+                className="btn"
+                disabled={genPending || !hasProfile}
+                onClick={() => startGen(async () => setGenMsg(await generateMaterials(job.id, "anthropic")))}
+              >
+                Final pass with Claude
+              </button>
+            )}
+          </div>
         </div>
         {!hasProfile && (
           <p className="mt-2 text-sm text-amber-700 dark:text-amber-400">

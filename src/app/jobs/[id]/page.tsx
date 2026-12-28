@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { ScoreBadge, StatusBadge, formatSalary } from "@/components/Badges";
 import { JobWorkspace } from "@/components/JobWorkspace";
 import { getDb, schema } from "@/lib/db";
+import { freeConfigured } from "@/lib/llm";
 
 export const dynamic = "force-dynamic";
 
@@ -61,7 +62,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
           </div>
         </section>
         <div className="lg:col-span-3">
-          <JobWorkspace job={job} hasProfile={!!(profile.fullName && profile.experience)} />
+          <JobWorkspace job={job} hasProfile={!!(profile.fullName && profile.experience)} freeAi={freeConfigured()} />
         </div>
       </div>
     </div>

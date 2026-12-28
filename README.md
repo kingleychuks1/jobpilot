@@ -128,3 +128,22 @@ Needs `ANTHROPIC_API_KEY`. Uses `ANTHROPIC_MODEL` if set, the same as AI drafts.
 - Saving the profile re-scores every open job, so tune skills and target roles until the top of the queue looks right.
 - Find a company's board: open their careers page; if the URL contains `greenhouse.io`, `lever.co` or `ashbyhq.com`, paste it into Sources.
 - The AI is instructed to never invent experience. Gaps it spots go into the job's Notes as "AI fit notes" so you can prepare for interview.
+
+## Optional: free models with FreeLLMAPI
+
+[FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) runs on your own computer and combines the free tiers of several AI providers behind one endpoint. When it is set up, **Generate draft** uses free models first and falls back to Claude automatically if they fail or return something unusable. **Final pass with Claude** always uses Claude, for anything you actually send. CV import always uses Claude.
+
+1. Install Docker Desktop, then run: `curl -fsSL https://freellmapi.co/install.sh | bash`
+2. Open http://localhost:3001, create the dashboard account, and add free provider keys on the **Keys** page (Google AI Studio, Groq, Cerebras, Mistral, OpenRouter).
+3. Copy the unified key (`freellmapi-...`) from the Keys page header.
+4. In `.env.local`:
+   ```
+   FREELLM_BASE_URL=http://localhost:3001/v1
+   FREELLM_API_KEY=freellmapi-...
+   ```
+5. Restart `npm run dev`. The Sources page shows "Free models" as connected.
+
+Notes:
+- Vercel cannot reach `localhost`, so the hosted JobPilot keeps using Claude unless FreeLLMAPI is hosted somewhere public.
+- Free tiers may use prompts for training. Only your own CV and job adverts go through it.
+- Use one account per provider; several accounts to get more free usage breaks their terms.
