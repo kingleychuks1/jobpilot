@@ -133,12 +133,14 @@ Needs `ANTHROPIC_API_KEY`. Uses `ANTHROPIC_MODEL` if set, the same as AI drafts.
 
 [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) runs on your own computer and combines the free tiers of several AI providers behind one endpoint. When it is set up, **Generate draft** uses free models first and falls back to Claude automatically if they fail or return something unusable. **Final pass with Claude** always uses Claude, for anything you actually send. CV import always uses Claude.
 
-1. Install Docker Desktop, then run: `curl -fsSL https://freellmapi.co/install.sh | bash`
-2. Open http://localhost:3001, create the dashboard account, and add free provider keys on the **Keys** page (Google AI Studio, Groq, Cerebras, Mistral, OpenRouter).
-3. Copy the unified key (`freellmapi-...`) from the Keys page header.
-4. In `.env.local`:
+1. Install it:
+   - **Mac desktop app (easiest, no Docker):** download the `.dmg` for your Mac from https://github.com/tashfeenahmed/freellmapi/releases/latest, drag FreeLLMAPI into Applications and open it. Its API runs at `http://127.0.0.1:31415/v1`.
+   - **Docker:** `curl -fsSL https://freellmapi.co/install.sh | bash`. Its API runs at `http://localhost:3001/v1`.
+2. Some free models work with no keys. For more and faster ones, add free provider keys on the **Keys** page (Google AI Studio, Groq, Cerebras, Mistral, OpenRouter).
+3. Copy the unified key (`freellmapi-...`) from Keys > Unified API key.
+4. In `.env.local` (use the address from step 1):
    ```
-   FREELLM_BASE_URL=http://localhost:3001/v1
+   FREELLM_BASE_URL=http://127.0.0.1:31415/v1
    FREELLM_API_KEY=freellmapi-...
    ```
 5. Restart `npm run dev`. The Sources page shows "Free models" as connected.
