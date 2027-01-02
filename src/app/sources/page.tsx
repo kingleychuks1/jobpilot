@@ -15,6 +15,7 @@ export default async function SourcesPage() {
     reed: !!process.env.REED_API_KEY,
     adzuna: !!(process.env.ADZUNA_APP_ID && process.env.ADZUNA_APP_KEY),
     ai: !!process.env.ANTHROPIC_API_KEY,
+    free: !!(process.env.FREELLM_BASE_URL && process.env.FREELLM_API_KEY),
   };
 
   return (
@@ -33,6 +34,7 @@ export default async function SourcesPage() {
           <KeyStatus ok={keys.reed} label="Reed API" env="REED_API_KEY" />
           <KeyStatus ok={keys.adzuna} label="Adzuna API" env="ADZUNA_APP_ID / ADZUNA_APP_KEY" />
           <KeyStatus ok={keys.ai} label="AI drafting (Anthropic)" env="ANTHROPIC_API_KEY" />
+          <KeyStatus ok={keys.free} label="Free models (FreeLLMAPI, optional)" env="FREELLM_BASE_URL / FREELLM_API_KEY" />
         </ul>
         <p className="hint">Company boards below need no key. Set keys in .env.local (local) or in Vercel project settings.</p>
       </section>

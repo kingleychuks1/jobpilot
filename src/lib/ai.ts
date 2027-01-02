@@ -1,9 +1,30 @@
 import type { Job, Profile } from "./db/schema";
+import { complete, type Provider } from "./llm";
 
 export interface TailoredMaterials {
   coverLetter: string;
   cvBullets: string;
   fitNotes: string;
+  /** Which service wrote it: "freellm" (free models) or "anthropic" (Claude). */
+  provider: "freellm" | "anthropic";
+  model: string;
+}
+
+function jsonSlice(text: string): string | null {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  return start === -1 || end === -1 ? null : text.slice(start, end + 1);
+}
+
+function usable(text: string): boolean {
+  const j = jsonSlice(text);
+  if (!j) return false;
+  try {
+    const v = JSON.parse(j);
+    return typeof v.coverLetter === "string" && v.coverLetter.length > 200 && typeof v.cvBullets === "string";
+  } catch {
+    return false;
+  }
 }
 
 const SYSTEM_PROMPT = `You are an expert UK career coach who writes tailored job applications.
@@ -41,9 +62,7 @@ export function stripDashes(s: string): string {
   return s.replace(/\s*[\u2014\u2013]\s*/g, ", ").replace(/, ,/g, ",");
 }
 
-export async function tailorApplication(job: Job, profile: Profile): Promise<TailoredMaterials> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not set. Add it to your environment variables.");
+export async function tailorApplication(job: Job, profile: Profile, provider: Provider = "auto"): Promise<TailoredMaterials> {
   if (!profile.fullName || !profile.experience) {
     throw new Error("Fill in at least your name and experience on the Profile page first.");
   }
@@ -60,37 +79,17 @@ Location: ${job.location}
 Description:
 ${job.description.slice(0, 12000)}`;
 
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-api-key": apiKey,
-      "anthropic-version": "2023-06-01",
-    },
-    body: JSON.stringify({
-      model: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5",
-      max_tokens: 2000,
-      system: SYSTEM_PROMPT,
-      messages: [{ role: "user", content: userPrompt }],
-    }),
-    signal: AbortSignal.timeout(90_000),
-  });
+  // Free models first (if set up); an answer that is not valid JSON falls back to Claude.
+  const out = await complete({ system: SYSTEM_PROMPT, user: userPrompt, maxTokens: 2000, timeoutMs: 90_000, provider }, usable);
+  const j = jsonSlice(out.text);
+  if (!j) throw new Error("The AI response was not in the expected format. Try again.");
 
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    throw new Error(`Anthropic API error ${res.status}: ${body.slice(0, 300)}`);
-  }
-
-  const data = (await res.json()) as { content: { type: string; text?: string }[] };
-  const text = data.content.filter((c) => c.type === "text").map((c) => c.text || "").join("");
-  const start = text.indexOf("{");
-  const end = text.lastIndexOf("}");
-  if (start === -1 || end === -1) throw new Error("The AI response was not in the expected format. Try again.");
-
-  const parsed = JSON.parse(text.slice(start, end + 1)) as Partial<TailoredMaterials>;
+  const parsed = JSON.parse(j) as Partial<TailoredMaterials>;
   return {
     coverLetter: stripDashes(parsed.coverLetter || ""),
     cvBullets: stripDashes(parsed.cvBullets || ""),
     fitNotes: stripDashes(parsed.fitNotes || ""),
+    provider: out.provider,
+    model: out.model,
   };
 }

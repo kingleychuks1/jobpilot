@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { tailorApplication } from "@/lib/ai";
+import type { Provider } from "@/lib/llm";
 import { SESSION_COOKIE, sessionToken } from "@/lib/auth";
 import type { ParseCvResult } from "@/lib/constants";
 import { CvError, parseCvFile } from "@/lib/cv";
@@ -185,7 +186,7 @@ export async function bulkSetStatus(ids: number[], status: string) {
   revalidatePath("/", "layout");
 }
 
-export async function generateMaterials(id: number): Promise<{ ok: boolean; message: string }> {
+export async function generateMaterials(id: number, provider: Provider = "auto"): Promise<{ ok: boolean; message: string }> {
   try {
     const db = await getDb();
     const [job] = await db.select().from(schema.jobs).where(eq(schema.jobs.id, id));
@@ -201,7 +202,7 @@ export async function generateMaterials(id: number): Promise<{ ok: boolean; mess
       }
     }
 
-    const out = await tailorApplication(job, profile);
+    const out = await tailorApplication(job, profile, provider);
     const notes = job.notes.includes("AI fit notes:")
       ? job.notes.replace(/AI fit notes:[\s\S]*$/, `AI fit notes:\n${out.fitNotes}`)
       : [job.notes, `AI fit notes:\n${out.fitNotes}`].filter(Boolean).join("\n\n");
@@ -217,7 +218,10 @@ export async function generateMaterials(id: number): Promise<{ ok: boolean; mess
       })
       .where(eq(schema.jobs.id, id));
     revalidatePath("/", "layout");
-    return { ok: true, message: "Draft ready. Review and edit before you apply." };
+    const by = out.provider === "freellm"
+      ? `Draft ready, written by a free model (${out.model}). For anything you send, run "Final pass with Claude".`
+      : "Draft ready, written by Claude. Review and edit before you apply.";
+    return { ok: true, message: by };
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : "Something went wrong." };
   }

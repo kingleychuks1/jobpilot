@@ -128,3 +128,24 @@ Needs `ANTHROPIC_API_KEY`. Uses `ANTHROPIC_MODEL` if set, the same as AI drafts.
 - Saving the profile re-scores every open job, so tune skills and target roles until the top of the queue looks right.
 - Find a company's board: open their careers page; if the URL contains `greenhouse.io`, `lever.co` or `ashbyhq.com`, paste it into Sources.
 - The AI is instructed to never invent experience. Gaps it spots go into the job's Notes as "AI fit notes" so you can prepare for interview.
+
+## Optional: free models with FreeLLMAPI
+
+[FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) runs on your own computer and combines the free tiers of several AI providers behind one endpoint. When it is set up, **Generate draft** uses free models first and falls back to Claude automatically if they fail or return something unusable. **Final pass with Claude** always uses Claude, for anything you actually send. CV import always uses Claude.
+
+1. Install it:
+   - **Mac desktop app (easiest, no Docker):** download the `.dmg` for your Mac from https://github.com/tashfeenahmed/freellmapi/releases/latest, drag FreeLLMAPI into Applications and open it. Its API runs at `http://127.0.0.1:31415/v1`.
+   - **Docker:** `curl -fsSL https://freellmapi.co/install.sh | bash`. Its API runs at `http://localhost:3001/v1`.
+2. Some free models work with no keys. For more and faster ones, add free provider keys on the **Keys** page (Google AI Studio, Groq, Cerebras, Mistral, OpenRouter).
+3. Copy the unified key (`freellmapi-...`) from Keys > Unified API key.
+4. In `.env.local` (use the address from step 1):
+   ```
+   FREELLM_BASE_URL=http://127.0.0.1:31415/v1
+   FREELLM_API_KEY=freellmapi-...
+   ```
+5. Restart `npm run dev`. The Sources page shows "Free models" as connected.
+
+Notes:
+- Vercel cannot reach `localhost`, so the hosted JobPilot keeps using Claude unless FreeLLMAPI is hosted somewhere public.
+- Free tiers may use prompts for training. Only your own CV and job adverts go through it.
+- Use one account per provider; several accounts to get more free usage breaks their terms.
